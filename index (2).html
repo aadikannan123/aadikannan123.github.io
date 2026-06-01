@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SIP Calculator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0e0e10;
+    --bg2: #17171a;
+    --bg3: #1f1f23;
+    --bg4: #27272c;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --text: #f0f0f2;
+    --text2: #9a9aaa;
+    --text3: #5a5a6a;
+    --green: #1fcf91;
+    --green-dim: rgba(31,207,145,0.12);
+    --blue: #4a9eff;
+    --blue-dim: rgba(74,158,255,0.12);
+    --amber: #f5a623;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  html { font-size: 15px; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 2rem;
+    line-height: 1.5;
+  }
+
+  .page { max-width: 1100px; margin: 0 auto; }
+
+  header { margin-bottom: 2.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border); }
+  header h1 { font-size: 1.9rem; font-weight: 600; letter-spacing: -0.02em; }
+  header p { color: var(--text2); font-size: 0.9rem; margin-top: 4px; }
+
+  .layout { display: grid; grid-template-columns: 380px 1fr; gap: 2rem; }
+
+  /* LEFT PANEL */
+  .panel { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.5rem; display: flex; flex-direction: column; gap: 1.5rem; }
+
+  .input-group { display: flex; flex-direction: column; gap: 8px; }
+  .input-label { display: flex; justify-content: space-between; align-items: center; }
+  .input-label span { font-size: 0.82rem; color: var(--text2); letter-spacing: 0.01em; }
+  .input-label .val { font-size: 0.88rem; font-weight: 500; color: var(--text); font-family: 'DM Mono', monospace; }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%; height: 3px;
+    background: var(--bg4);
+    border-radius: 2px;
+    outline: none;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--text);
+    border: 2px solid var(--bg2);
+    box-shadow: 0 0 0 1px rgba(255,255,255,0.15);
+    cursor: grab;
+    transition: transform 0.15s;
+  }
+  input[type="range"]::-webkit-slider-thumb:active { transform: scale(1.2); cursor: grabbing; }
+  input[type="range"]::-moz-range-thumb {
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--text);
+    border: 2px solid var(--bg2);
+    cursor: grab;
+  }
+
+  .num-row { display: flex; align-items: center; gap: 6px; }
+  .num-prefix { font-size: 0.85rem; color: var(--text3); font-family: 'DM Mono', monospace; width: 20px; }
+  .num-suffix { font-size: 0.85rem; color: var(--text3); }
+  .num-row input[type="number"] {
+    flex: 1;
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.88rem;
+    padding: 8px 12px;
+    outline: none;
+    transition: border-color 0.2s;
+    -moz-appearance: textfield;
+  }
+  .num-row input[type="number"]::-webkit-inner-spin-button,
+  .num-row input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; }
+  .num-row input[type="number"]:focus { border-color: var(--blue); }
+
+  .divider { height: 1px; background: var(--border); }
+
+  /* TOGGLE ROW */
+  .toggle-group { display: flex; flex-direction: column; gap: 10px; }
+  .toggle-row { display: flex; align-items: center; justify-content: space-between; }
+  .toggle-label { font-size: 0.82rem; color: var(--text2); }
+  .toggle { position: relative; width: 38px; height: 22px; cursor: pointer; flex-shrink: 0; }
+  .toggle input { opacity: 0; width: 0; height: 0; }
+  .toggle-track { position: absolute; inset: 0; background: var(--bg4); border-radius: 11px; transition: background 0.25s; border: 1px solid var(--border2); }
+  .toggle-thumb { position: absolute; width: 16px; height: 16px; top: 2px; left: 2px; background: var(--text3); border-radius: 50%; transition: transform 0.25s, background 0.25s; }
+  .toggle input:checked ~ .toggle-track { background: var(--green); border-color: var(--green); }
+  .toggle input:checked ~ .toggle-thumb { transform: translateX(16px); background: #fff; }
+  .toggle-sub { margin-top: 8px; display: none; }
+  .toggle-sub.open { display: block; }
+  .note { font-size: 0.75rem; color: var(--text3); margin-top: 4px; }
+
+  /* RIGHT PANEL */
+  .right { display: flex; flex-direction: column; gap: 1.25rem; }
+
+  .metrics-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .metric { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.1rem; }
+  .metric-lbl { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text3); margin-bottom: 6px; }
+  .metric-val { font-size: 1.5rem; font-weight: 600; letter-spacing: -0.03em; font-family: 'DM Mono', monospace; color: var(--text); }
+  .metric-val.green { color: var(--green); }
+  .metric-val.blue { color: var(--blue); }
+
+  .metrics-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.1rem 1.25rem; }
+  .card-title { font-size: 0.78rem; font-weight: 500; color: var(--text2); margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
+
+  .bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .bar-label { font-size: 0.8rem; color: var(--text2); width: 65px; flex-shrink: 0; }
+  .bar-track { flex: 1; height: 6px; background: var(--bg4); border-radius: 3px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 3px; transition: width 0.5s cubic-bezier(.4,0,.2,1); }
+  .bar-fill.inv { background: var(--blue); }
+  .bar-fill.gns { background: var(--green); }
+  .bar-amt { font-size: 0.8rem; font-family: 'DM Mono', monospace; color: var(--text); width: 72px; text-align: right; }
+
+  .chart-wrap { position: relative; width: 100%; height: 180px; }
+
+  /* TABS */
+  .tabs { display: flex; gap: 4px; margin-bottom: 1rem; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 4px; }
+  .tab { flex: 1; text-align: center; font-size: 0.8rem; padding: 6px 10px; border-radius: 6px; border: none; background: transparent; color: var(--text2); cursor: pointer; transition: all 0.2s; font-family: 'DM Sans', sans-serif; }
+  .tab.active { background: var(--bg4); color: var(--text); font-weight: 500; }
+
+  .tab-view { display: none; }
+  .tab-view.active { display: block; }
+
+  /* TABLE */
+  .table-wrap { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+  thead th { padding: 10px 14px; text-align: right; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--text3); background: var(--bg3); border-bottom: 1px solid var(--border); font-weight: 500; }
+  thead th:first-child { text-align: left; }
+  tbody td { padding: 9px 14px; text-align: right; border-bottom: 1px solid var(--border); color: var(--text); font-family: 'DM Mono', monospace; }
+  tbody td:first-child { text-align: left; color: var(--text2); font-family: 'DM Sans', sans-serif; }
+  tbody tr:last-child td { border-bottom: none; }
+  tbody tr.hl td { background: var(--bg3); font-weight: 500; }
+  tbody tr.hl td:first-child { color: var(--text); }
+  .gains-td { color: var(--green) !important; }
+
+  /* MILESTONES */
+  .milestone-list { display: flex; flex-direction: column; gap: 8px; }
+  .milestone { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+  .milestone.reached { border-color: rgba(31,207,145,0.2); background: rgba(31,207,145,0.04); }
+  .milestone-icon { font-size: 1rem; width: 30px; text-align: center; }
+  .milestone-name { flex: 1; font-size: 0.85rem; color: var(--text2); }
+  .milestone.reached .milestone-name { color: var(--text); }
+  .milestone-year { font-size: 0.83rem; font-family: 'DM Mono', monospace; color: var(--green); font-weight: 500; }
+  .milestone-na { font-size: 0.78rem; color: var(--text3); }
+
+  /* COMPARE */
+  .compare-legend { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 10px; font-size: 0.78rem; color: var(--text2); }
+  .compare-legend span { display: flex; align-items: center; gap: 5px; }
+  .leg-dot { width: 9px; height: 9px; border-radius: 2px; }
+
+  @media (max-width: 860px) {
+    .layout { grid-template-columns: 1fr; }
+    .metrics-grid { grid-template-columns: 1fr 1fr 1fr; }
+  }
+  @media (max-width: 560px) {
+    body { padding: 1rem; }
+    .metrics-grid { grid-template-columns: 1fr 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>SIP Calculator</h1>
+    <p>Systematic Investment Plan — see how your wealth compounds over time</p>
+  </header>
+
+  <div class="layout">
+    <!-- LEFT -->
+    <div class="panel">
+      <div class="input-group">
+        <div class="input-label"><span>Monthly investment</span><span class="val" id="inv-disp">₹5,000</span></div>
+        <input type="range" id="inv-s" min="500" max="200000" step="500" value="5000" oninput="ss('inv')">
+        <div class="num-row"><span class="num-prefix">₹</span><input type="number" id="inv-n" value="5000" min="500" max="200000" step="500" oninput="sn('inv')"></div>
+      </div>
+
+      <div class="input-group">
+        <div class="input-label"><span>Expected annual return</span><span class="val" id="rate-disp">12%</span></div>
+        <input type="range" id="rate-s" min="1" max="30" step="0.5" value="12" oninput="ss('rate')">
+        <div class="num-row"><input type="number" id="rate-n" value="12" min="1" max="30" step="0.5" oninput="sn('rate')"><span class="num-suffix">%</span></div>
+      </div>
+
+      <div class="input-group">
+        <div class="input-label"><span>Investment period</span><span class="val" id="yrs-disp">10 yrs</span></div>
+        <input type="range" id="yrs-s" min="1" max="40" step="1" value="10" oninput="ss('yrs')">
+        <div class="num-row"><input type="number" id="yrs-n" value="10" min="1" max="40" step="1" oninput="sn('yrs')"><span class="num-suffix">yrs</span></div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="toggle-group">
+        <div>
+          <div class="toggle-row">
+            <span class="toggle-label">Annual step-up</span>
+            <label class="toggle">
+              <input type="checkbox" id="su-toggle" onchange="toggleSub('su'); update()">
+              <span class="toggle-track"></span>
+              <span class="toggle-thumb"></span>
+            </label>
+          </div>
+          <div class="toggle-sub" id="su-sub">
+            <div class="num-row" style="margin-top:8px">
+              <input type="number" id="su-n" value="10" min="1" max="50" step="1" oninput="update()">
+              <span class="num-suffix">% increase/year</span>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="toggle-row">
+            <span class="toggle-label">Inflation adjustment</span>
+            <label class="toggle">
+              <input type="checkbox" id="inf-toggle" onchange="toggleSub('inf'); update()">
+              <span class="toggle-track"></span>
+              <span class="toggle-thumb"></span>
+            </label>
+          </div>
+          <div class="toggle-sub" id="inf-sub">
+            <div class="num-row" style="margin-top:8px">
+              <input type="number" id="inf-n" value="6" min="1" max="15" step="0.5" oninput="update()">
+              <span class="num-suffix">% inflation</span>
+            </div>
+            <p class="note">Real returns = nominal − inflation rate</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="right">
+      <div class="metrics-grid">
+        <div class="metric"><div class="metric-lbl">Invested</div><div class="metric-val blue" id="m-inv">₹6.00L</div></div>
+        <div class="metric"><div class="metric-lbl">Gains</div><div class="metric-val green" id="m-gains">₹5.62L</div></div>
+        <div class="metric"><div class="metric-lbl">Total value</div><div class="metric-val" id="m-total">₹11.62L</div></div>
+      </div>
+      <div class="metrics-grid2">
+        <div class="metric"><div class="metric-lbl">Returns</div><div class="metric-val" id="m-pct">93.6%</div></div>
+        <div class="metric"><div class="metric-lbl">Inflation-adj. value</div><div class="metric-val" id="m-real">₹11.62L</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Composition</div>
+        <div class="bar-row">
+          <span class="bar-label">Invested</span>
+          <div class="bar-track"><div class="bar-fill inv" id="b-inv" style="width:52%"></div></div>
+          <span class="bar-amt" id="b-inv-amt">₹6.00L</span>
+        </div>
+        <div class="bar-row">
+          <span class="bar-label">Gains</span>
+          <div class="bar-track"><div class="bar-fill gns" id="b-gns" style="width:48%"></div></div>
+          <span class="bar-amt" id="b-gns-amt">₹5.62L</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Growth over time</div>
+        <div style="display:flex;gap:14px;margin-bottom:10px;font-size:0.78rem;color:var(--text2);">
+          <span style="display:flex;align-items:center;gap:5px;"><span style="width:9px;height:9px;border-radius:2px;background:var(--blue);display:inline-block"></span>Invested</span>
+          <span style="display:flex;align-items:center;gap:5px;"><span style="width:9px;height:9px;border-radius:2px;background:var(--green);display:inline-block"></span>Total value</span>
+        </div>
+        <div class="chart-wrap"><canvas id="growth-chart" role="img" aria-label="Line chart showing invested vs corpus over years"></canvas></div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab active" onclick="switchTab('yearly',this)">Year-by-year</button>
+        <button class="tab" onclick="switchTab('milestones',this)">Milestones</button>
+        <button class="tab" onclick="switchTab('compare',this)">Compare rates</button>
+      </div>
+
+      <div id="tab-yearly" class="tab-view active">
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Year</th><th>Invested</th><th>Corpus</th><th>Gains</th><th>XIRR</th></tr></thead>
+            <tbody id="tbl-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="tab-milestones" class="tab-view">
+        <div class="milestone-list" id="milestones"></div>
+      </div>
+
+      <div id="tab-compare" class="tab-view">
+        <div class="card">
+          <div class="card-title">Corpus at different return rates</div>
+          <div class="chart-wrap" style="height:200px"><canvas id="compare-chart" role="img" aria-label="Bar chart comparing corpus across return rates"></canvas></div>
+          <div class="compare-legend" id="cmp-legend"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+let gChart = null, cChart = null;
+const $ = id => document.getElementById(id);
+
+function fmt(n) {
+  if (n >= 10000000) return '₹' + (n/10000000).toFixed(2) + 'Cr';
+  if (n >= 100000) return '₹' + (n/100000).toFixed(2) + 'L';
+  if (n >= 1000) return '₹' + (n/1000).toFixed(1) + 'K';
+  return '₹' + Math.round(n);
+}
+function fmtShort(n) {
+  if (n >= 10000000) return (n/10000000).toFixed(1)+'Cr';
+  if (n >= 100000) return (n/100000).toFixed(1)+'L';
+  return Math.round(n/1000)+'K';
+}
+
+function ss(f) { $(`${f}-n`).value = $(`${f}-s`).value; update(); }
+function sn(f) { $(`${f}-s`).value = $(`${f}-n`).value; update(); }
+
+function toggleSub(id) {
+  const sub = $(`${id}-sub`);
+  sub.classList.toggle('open', $(`${id}-toggle`).checked);
+}
+
+function calcSIP(monthly, rate, years, stepup, useStepup) {
+  const r = rate / 100 / 12;
+  let corpus = 0, invested = 0, m = monthly;
+  const data = [];
+  for (let y = 1; y <= years; y++) {
+    if (useStepup && y > 1) m *= (1 + stepup/100);
+    for (let mo = 0; mo < 12; mo++) {
+      corpus = (corpus + m) * (1 + r);
+      invested += m;
+    }
+    data.push({ year: y, invested: Math.round(invested), corpus: Math.round(corpus) });
+  }
+  return data;
+}
+
+function update() {
+  const monthly = +$('inv-n').value || 5000;
+  const rate = +$('rate-n').value || 12;
+  const years = +$('yrs-n').value || 10;
+  const useStepup = $('su-toggle').checked;
+  const stepup = +$('su-n').value || 10;
+  const useInf = $('inf-toggle').checked;
+  const inf = +$('inf-n').value || 6;
+
+  $('inv-disp').textContent = '₹' + monthly.toLocaleString('en-IN');
+  $('rate-disp').textContent = rate + '%';
+  $('yrs-disp').textContent = years + ' yrs';
+
+  const data = calcSIP(monthly, rate, years, stepup, useStepup);
+  const last = data[data.length - 1];
+  const gains = last.corpus - last.invested;
+  const pct = ((gains / last.invested) * 100).toFixed(1);
+  const real = useInf ? Math.round(last.corpus / Math.pow(1 + inf/100, years)) : last.corpus;
+
+  $('m-inv').textContent = fmt(last.invested);
+  $('m-gains').textContent = fmt(gains);
+  $('m-total').textContent = fmt(last.corpus);
+  $('m-pct').textContent = pct + '%';
+  $('m-real').textContent = fmt(real);
+
+  const invPct = Math.round((last.invested / last.corpus) * 100);
+  $('b-inv').style.width = invPct + '%';
+  $('b-gns').style.width = (100 - invPct) + '%';
+  $('b-inv-amt').textContent = fmt(last.invested);
+  $('b-gns-amt').textContent = fmt(gains);
+
+  // Growth chart
+  if (gChart) gChart.destroy();
+  gChart = new Chart($('growth-chart'), {
+    type: 'line',
+    data: {
+      labels: data.map(d => 'Y'+d.year),
+      datasets: [
+        { label: 'Invested', data: data.map(d => d.invested), borderColor: '#4a9eff', backgroundColor: 'rgba(74,158,255,0.07)', fill: true, borderWidth: 2, pointRadius: 0, tension: 0.4 },
+        { label: 'Total value', data: data.map(d => d.corpus), borderColor: '#1fcf91', backgroundColor: 'rgba(31,207,145,0.07)', fill: true, borderWidth: 2, pointRadius: 0, tension: 0.4 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#5a5a6a', font: { size: 11, family: 'DM Mono' }, maxTicksLimit: 10 } },
+        y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#5a5a6a', font: { size: 11, family: 'DM Mono' }, callback: v => fmtShort(v) } }
+      },
+      interaction: { intersect: false, mode: 'index' },
+      animation: { duration: 300 }
+    }
+  });
+
+  // Table
+  const tbody = $('tbl-body');
+  tbody.innerHTML = '';
+  data.forEach((d, i) => {
+    const g = d.corpus - d.invested;
+    const xirr = ((Math.pow(d.corpus / d.invested, 1/d.year) - 1) * 100).toFixed(1);
+    const tr = document.createElement('tr');
+    if (i === data.length - 1) tr.className = 'hl';
+    tr.innerHTML = `<td>${d.year}</td><td>${fmt(d.invested)}</td><td>${fmt(d.corpus)}</td><td class="gains-td">${fmt(g)}</td><td>${xirr}%</td>`;
+    tbody.appendChild(tr);
+  });
+
+  // Milestones
+  const marks = [500000,1000000,5000000,10000000,50000000,100000000];
+  const labels = ['₹5L','₹10L','₹50L','₹1Cr','₹5Cr','₹10Cr'];
+  const icons = ['🌱','🌿','🌳','🏆','💎','🚀'];
+  let mHtml = '';
+  marks.forEach((m, i) => {
+    const hit = data.find(d => d.corpus >= m);
+    if (hit) {
+      mHtml += `<div class="milestone reached"><span class="milestone-icon">${icons[i]}</span><span class="milestone-name">${labels[i]} corpus</span><span class="milestone-year">Year ${hit.year}</span></div>`;
+    } else {
+      mHtml += `<div class="milestone"><span class="milestone-icon" style="opacity:0.3">${icons[i]}</span><span class="milestone-name">${labels[i]} corpus</span><span class="milestone-na">Not in range</span></div>`;
+    }
+  });
+  $('milestones').innerHTML = mHtml;
+
+  // Compare chart
+  const rates = [6, 8, 10, 12, 15, 18];
+  const colors = ['#5a5a6a','#85B7EB','#378ADD','#4a9eff','#1fcf91','#5DCAA5'];
+  const vals = rates.map(r => { const d = calcSIP(monthly, r, years, stepup, useStepup); return d[d.length-1].corpus; });
+  if (cChart) cChart.destroy();
+  cChart = new Chart($('compare-chart'), {
+    type: 'bar',
+    data: {
+      labels: rates.map(r => r+'%'),
+      datasets: [{ data: vals, backgroundColor: colors, borderRadius: 5, borderSkipped: false }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: '#5a5a6a', font: { size: 12 } } },
+        y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#5a5a6a', font: { size: 11 }, callback: v => fmtShort(v) } }
+      },
+      animation: { duration: 300 }
+    }
+  });
+  $('cmp-legend').innerHTML = rates.map((r,i) => `<span><span class="leg-dot" style="background:${colors[i]}"></span>${r}% → ${fmt(vals[i])}</span>`).join('');
+}
+
+function switchTab(id, btn) {
+  document.querySelectorAll('.tab-view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+  $('tab-'+id).classList.add('active');
+  btn.classList.add('active');
+  if (id === 'compare') update();
+}
+
+update();
+</script>
+</body>
+</html>
